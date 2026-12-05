@@ -4,6 +4,20 @@
 
 ## 模块列表
 
+### 🆁🆄🆃🅴🆁🆂 Reuters 自动翻译
+
+为 Reuters iOS App 生成中英双语对照：标题（`headlines.basic`）与正文段落（`content_elements[].content`）追加 Google 翻译译文。
+
+- 安装地址：
+  ```
+  https://raw.githubusercontent.com/zijian-z/sr-modules/main/reuters-translate/REUTERS.conf
+  ```
+- Reuters App 为 webview 架构：文章正文来自 `www.reuters.com` 文章路径返回的 JSON 页面模型；模块拦截常见板块路径（world/business/markets/legal/technology/politics/sustainability/sports/lifestyle/investigates）的响应，非 JSON（图片/脚本）自动放行
+- 依赖：需在 Shadowrocket 中开启 HTTPS 解密（MITM）并安装信任根证书；拒绝 `reuters.com` / `reutersmedia.net` 的 QUIC 强制走 TCP
+- 列表页/图片等无正文响应自动跳过；翻译接口三域名自动降级
+- 目标语言可在模块参数中修改（默认 `zh-CN`）
+- 遇到未覆盖的板块路径（文章没翻译且调试通知显示脚本已运行）时，往 conf 的 pattern 里加该板块前缀即可
+
 ### WSJ AI 英语精读
 
 在 WSJ iOS App 的原生文章页阅读英文。GLM-5.3-Flash 只在少量有阅读难点的段落后加「英语笔记」，解释词组在文中的含义，必要时拆解长句。比如 `price in＝提前反映在价格里`。
@@ -38,6 +52,9 @@
 ```
 sr-modules/
 ├── README.md
+├── reuters-translate/
+│   ├── REUTERS.conf
+│   └── reuters_translate.js
 ├── wsj-ai-reading/
 │   ├── WSJ-AI-Reading.conf
 │   └── wsj_ai_reading.js
