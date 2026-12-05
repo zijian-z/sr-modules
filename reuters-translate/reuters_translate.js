@@ -85,6 +85,7 @@
 
       if (headline && isEnglish(headline.basic) && !headlineNode) {
         headlineNode = headline;
+        headlineNode.originalBasic = headline.basic;
         targets.push(headline);
       }
 
@@ -184,6 +185,7 @@
   const finish = () => {
     try {
       let translatedCount = 0;
+      let bilingualHeadline = null;
 
       chunks.forEach((chunk, chunkIndex) => {
         const raw = results[chunkIndex];
@@ -217,7 +219,8 @@
           const prefix = isHeadline ? `${TRANSLATE_FLAG} ` : "";
 
           if (isHeadline) {
-            block.basic = `${original}\n${prefix}${translatedText}`;
+            bilingualHeadline = `${original}\n${prefix}${translatedText}`;
+            block.basic = bilingualHeadline;
           } else {
             block.content = `${original}\n${prefix}${translatedText}`;
           }
@@ -230,6 +233,39 @@
 
       if (translatedCount === 0) {
         return $done({});
+      }
+
+      // 标题在页面模型里有多个拷贝(页面头 data.title、
+      // article.title、article.basic_headline、headlines.basic),
+      // App 渲染的未必是哪一个——全文精确匹配替换所有同串
+      if (bilingualHeadline) {
+        const replaceExact = (obj) => {
+          if (!obj || typeof obj !== "object") {
+            return;
+          }
+
+          if (Array.isArray(obj)) {
+            obj.forEach(replaceExact);
+            return;
+          }
+
+          for (const key of Object.keys(obj)) {
+            const value = obj[key];
+
+            if (typeof value === "string") {
+              if (
+                value.length > 10 &&
+                value === headlineNode.originalBasic
+              ) {
+                obj[key] = bilingualHeadline;
+              }
+            } else if (value && typeof value === "object") {
+              replaceExact(value);
+            }
+          }
+        };
+
+        replaceExact(data);
       }
 
       return $done({ body: JSON.stringify(data) });
