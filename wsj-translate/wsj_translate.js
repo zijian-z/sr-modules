@@ -149,6 +149,18 @@
   }
 
   if (targets.length === 0) {
+    // 诊断:能走到这里说明请求已发生、脚本已运行
+    if (
+      DEBUG &&
+      typeof $notification !== "undefined" &&
+      $notification.post
+    ) {
+      $notification.post(
+        "🆆🆂🅹 翻译调试",
+        "脚本已运行，但 0 段需要翻译",
+        "可能是结构变化或文章已是译文"
+      );
+    }
     return $done({});
   }
 
@@ -207,7 +219,7 @@
     const reason =
       failReasons.length > 0
         ? failReasons.slice(0, 2).join("；")
-        : "翻译响应结构异常";
+        : "全部成功";
 
     $notification.post(
       totalFail ? "🆆🆂🅹 翻译失败" : "🆆🆂🅹 翻译调试",

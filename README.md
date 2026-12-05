@@ -17,17 +17,20 @@
 
 ### 🆆🆂🅹 WSJ 自动翻译
 
-为 WSJ iOS App 的原生文章页生成中英双语对照：标题、副标题与正文逐段追加 Google 翻译译文。
+为 WSJ iOS App 生成中英双语对照：原生文章（标题、副标题与正文逐段）与 **Webview 互动文章**（HTML 正文段落）都追加 Google 翻译译文。
 
 - 安装地址：
   ```
   https://raw.githubusercontent.com/zijian-z/sr-modules/main/wsj-translate/WSJ.conf
   ```
 - 依赖：需在 Shadowrocket 中开启 HTTPS 解密（MITM）并安装信任根证书
-- 原理：拦截 `shared-data.dowjones.io` 的 GraphQL `ArticleContent` 响应，翻译后写回；同时拒绝该域名的 QUIC（UDP 443）以强制走可解密的 TCP
+- 原生文章：拦截 `shared-data.dowjones.io` 的 GraphQL `ArticleContent` 响应，翻译后写回
+- Webview 文章：拦截 `webview.wsj.com/webview/` 的 HTML，剥离 script/style 后提取 h1/h2/h3/p 段落，译文以带样式段落插在原文之后（730KB 长文实测约 6 秒）
+- 拒绝 `dowjones.io` 与 `webview.wsj.com` 的 QUIC（UDP 443）以强制走可解密的 TCP
 - 翻译接口：Google 翻译免费接口（`translate_a/single`），三个等价域名自动降级重试
-- 已读文章可能命中 App 本地缓存，重新进入或下拉刷新可触发翻译
+- **已读文章会命中 App 本地缓存（不发网络请求，模块无从介入）**。诊断方法：模块参数开「调试通知」后打开文章——完全不弹通知 = 缓存命中；弹「已译 N/M 段」= 正常；弹「0 段需要翻译」= 结构异常；弹「翻译失败」= 接口问题
 - 目标语言可在模块参数中修改（默认 `zh-CN`，支持 `zh-TW` / `zh-HK` / `ja` / `ko` 等）
+- 脚本地址带 `?v=` 版本号：脚本更新后无需重装模块；模块配置（.conf）变更仍需删掉重装
 
 ## 目录结构
 
@@ -39,7 +42,8 @@ sr-modules/
 │   └── wsj_ai_reading.js
 └── wsj-translate/
     ├── WSJ.conf
-    └── wsj_translate.js
+    ├── wsj_translate.js           # 原生文章(GraphQL)
+    └── wsj_webview_translate.js   # Webview 文章(HTML)
 ```
 
 新增模块时：新建 `<模块名>/` 目录，放入 `.conf` 与脚本，脚本地址引用本仓库 raw 链接，并更新本 README。
